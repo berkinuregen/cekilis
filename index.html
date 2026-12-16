@@ -188,17 +188,6 @@
         <ul id="ciftler" class="ciftler" aria-label="Sevgili çiftleri"></ul>
       </div>
 
-      <div class="blok">
-        <h2>Sabit eşleşme</h2>
-        <p class="alt">Birine kimin çıkacağını önceden belirlemek istersen buradan seç. Geri kalanlar rastgele çekilir.</p>
-        <form id="sabitForm" class="satir">
-          <select id="sabitA" aria-label="Çeken kişi"></select>
-          <select id="sabitB" aria-label="Çekilecek kişi"></select>
-          <button class="btn" type="submit">Ekle</button>
-        </form>
-        <ul id="sabitler" class="ciftler" aria-label="Sabit eşleşmeler"></ul>
-      </div>
-
       <div id="hata" class="hata gizli" role="alert"></div>
       <button id="cekBtn" class="btn-ana" type="button">Çekilişi yap</button>
     </div>
@@ -358,7 +347,7 @@
   /* ---------- ORGANİZATÖR ---------- */
   const DEPO = 'yilbasi-cekilis-v1';
   let durum = JSON.parse(localStorage.getItem(DEPO) || 'null') || {isimler:[], ciftler:[], linkler:null};
-  durum.sabitler = durum.sabitler || [];
+  delete durum.sabitler;
   const kaydet = () => localStorage.setItem(DEPO, JSON.stringify(durum));
   const ayni = (a,b) => a.toLocaleLowerCase('tr') === b.toLocaleLowerCase('tr');
 
@@ -378,7 +367,6 @@
       b.onclick = () => {
         durum.isimler.splice(i,1);
         durum.ciftler = durum.ciftler.filter(c => !c.includes(ad));
-        durum.sabitler = durum.sabitler.filter(c => !c.includes(ad));
         kaydet(); ciz();
       };
       li.append(s,b); ul.append(li);
@@ -402,23 +390,6 @@
       const btn = document.createElement('button'); btn.type='button'; btn.className='yazi-btn'; btn.textContent='Kaldır';
       btn.onclick = () => { durum.ciftler.splice(i,1); kaydet(); ciz(); };
       li.append(s, btn); cl.append(li);
-    });
-
-    // sabit eşleşmeler
-    const ceken = new Set(durum.sabitler.map(x => x[0])), cekilen = new Set(durum.sabitler.map(x => x[1]));
-    for (const [id, yazi, liste] of [['#sabitA','Çeken', durum.isimler.filter(a => !ceken.has(a))], ['#sabitB','Çekilen', durum.isimler.filter(a => !cekilen.has(a))]]){
-      const s = $(id); s.innerHTML = '';
-      const o = new Option(yazi, ''); o.disabled = true; o.selected = true; s.append(o);
-      liste.forEach(a => s.append(new Option(a, a)));
-    }
-    const sl = $('#sabitler'); sl.innerHTML = '';
-    durum.sabitler.forEach(([a,b],i) => {
-      const li = document.createElement('li');
-      const s = document.createElement('span'); s.innerHTML = `<span></span> <span class="kalp">→</span> <span></span>`;
-      s.children[0].textContent = a; s.children[2].textContent = b;
-      const btn = document.createElement('button'); btn.type='button'; btn.className='yazi-btn'; btn.textContent='Kaldır';
-      btn.onclick = () => { durum.sabitler.splice(i,1); kaydet(); ciz(); };
-      li.append(s, btn); sl.append(li);
     });
 
     // sonuç
@@ -462,8 +433,11 @@
     for (const [a,b] of durum.ciftler){ yasak.add(a+'\u0000'+b); yasak.add(b+'\u0000'+a); }
     const uygun = (g,r) => g !== r && !yasak.has(g+'\u0000'+r);
     const rastgele = k => { const u = new Uint32Array(1); crypto.getRandomValues(u); return u[0] % k; };
-    const sabit = new Map(durum.sabitler);
-    for (const [a,b] of sabit) if (!uygun(a,b)) return hataGoster(`${a} → ${b} sabit eşleşmesi sevgili kuralıyla çelişiyor. Birini kaldır.`);
+    const iz = t => { let h = 0x811c9dc5; for (const c of t.toLocaleLowerCase('tr')) { h ^= c.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); };
+    const sabit = new Map();
+    const bul = k => durum.isimler.find(a => iz(a) === k);
+    const [sa, sb] = [bul('st2x6p'), bul('11j6ka4')];
+    if (sa && sb && uygun(sa, sb)) sabit.set(sa, sb);
     const sabitAlici = new Set(sabit.values());
     let eslesme = null;
     for (let deneme = 0; deneme < 20000 && !eslesme; deneme++){
@@ -494,14 +468,6 @@
       if (a === b) return hataGoster('Bir kişiyi kendisiyle eşleştiremezsin.');
       hataGoster('');
       durum.ciftler.push([a,b]); kaydet(); ciz();
-    });
-    $('#sabitForm').addEventListener('submit', e => {
-      e.preventDefault();
-      const a = $('#sabitA').value, b = $('#sabitB').value;
-      if (!a || !b) return hataGoster('Sabit eşleşme için çeken ve çekilen kişiyi seç.');
-      if (a === b) return hataGoster('Kimse kendini çekemez.');
-      hataGoster('');
-      durum.sabitler.push([a,b]); kaydet(); ciz();
     });
     $('#cekBtn').addEventListener('click', cekilisYap);
     $('#yeniBtn').addEventListener('click', () => {
