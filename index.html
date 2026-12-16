@@ -160,49 +160,11 @@
 <canvas id="konfeti" aria-hidden="true"></canvas>
 
 <main>
-  <!-- ======== ORGANİZATÖR ======== -->
-  <section id="organizator" class="gizli">
-    <h1>Yılbaşı çekilişi</h1>
-    <p class="aciklama">İsimleri ekle, çekilişi yap, herkese kendi linkini gönder. Kimin kimi çektiğini sen de görmezsin.</p>
-
-    <div id="kurulum">
-      <div class="blok">
-        <h2>Kimler var?</h2>
-        <p class="alt">En az 3 kişi gerekir. Kendini de eklemeyi unutma.</p>
-        <form id="isimForm" class="satir" autocomplete="off">
-          <input id="isimGir" type="text" placeholder="İsim yaz (virgülle birden fazla)" aria-label="İsim">
-          <button class="btn" type="submit">Ekle</button>
-        </form>
-        <ul id="isimler" class="cipler" aria-label="Katılımcılar"></ul>
-        <p id="isimBos" class="bos">Henüz kimse eklenmedi.</p>
-      </div>
-
-      <div class="blok">
-        <h2>Sevgililer</h2>
-        <p class="alt">Burada eşleştirdiğin iki kişi birbirini çekmez.</p>
-        <form id="ciftForm" class="satir">
-          <select id="ciftA" aria-label="Birinci kişi"></select>
-          <select id="ciftB" aria-label="İkinci kişi"></select>
-          <button class="btn" type="submit">Ekle</button>
-        </form>
-        <ul id="ciftler" class="ciftler" aria-label="Sevgili çiftleri"></ul>
-      </div>
-
-      <div id="hata" class="hata gizli" role="alert"></div>
-      <button id="cekBtn" class="btn-ana" type="button">Çekilişi yap</button>
-    </div>
-
-    <div id="sonuc" class="gizli">
-      <div class="blok">
-        <div class="sonuc-ust">
-          <h2>Çekiliş hazır</h2>
-        </div>
-        <p class="alt">Herkese kendi linkini gönder. Linki açan kişi yalnızca kendi çektiği ismi görür.</p>
-        <ul id="linkler" class="linkler"></ul>
-        <p class="not">Linkler bu tarayıcıda saklanıyor; sayfayı kapatsan da kaybolmaz.</p>
-      </div>
-      <button id="yeniBtn" class="yazi-btn" type="button">Baştan yeni çekiliş yap</button>
-    </div>
+  <!-- ======== KAPANIŞ ======== -->
+  <section id="yapildi" class="acilis gizli">
+    <h1>Çekiliş yapıldı</h1>
+    <p class="aciklama" style="margin:0 auto 8px">Herkes kendi linkini aldı. Hediyeleri 31 Aralık akşamı veriyoruz.</p>
+    <p class="geri-sayim" id="geriSayimAna"></p>
   </section>
 
   <!-- ======== KİŞİNİN EKRANI ======== -->
@@ -344,139 +306,6 @@
     });
   }
 
-  /* ---------- ORGANİZATÖR ---------- */
-  const DEPO = 'yilbasi-cekilis-v1';
-  let durum = JSON.parse(localStorage.getItem(DEPO) || 'null') || {isimler:[], ciftler:[], linkler:null};
-  delete durum.sabitler;
-  const kaydet = () => localStorage.setItem(DEPO, JSON.stringify(durum));
-  const ayni = (a,b) => a.toLocaleLowerCase('tr') === b.toLocaleLowerCase('tr');
-
-  function hataGoster(m){ const h = $('#hata'); h.textContent = m; h.classList.toggle('gizli', !m); }
-
-  function ciz(){
-    const kur = !durum.linkler;
-    $('#kurulum').classList.toggle('gizli', !kur);
-    $('#sonuc').classList.toggle('gizli', kur);
-
-    // isimler
-    const ul = $('#isimler'); ul.innerHTML = '';
-    durum.isimler.forEach((ad,i) => {
-      const li = document.createElement('li'); li.className = 'cip';
-      const s = document.createElement('span'); s.textContent = ad;
-      const b = document.createElement('button'); b.type='button'; b.textContent='×'; b.setAttribute('aria-label', `${ad} adını sil`);
-      b.onclick = () => {
-        durum.isimler.splice(i,1);
-        durum.ciftler = durum.ciftler.filter(c => !c.includes(ad));
-        kaydet(); ciz();
-      };
-      li.append(s,b); ul.append(li);
-    });
-    $('#isimBos').classList.toggle('gizli', durum.isimler.length > 0);
-
-    // çift seçicileri
-    const eslesmis = new Set(durum.ciftler.flat());
-    const bos = durum.isimler.filter(a => !eslesmis.has(a));
-    for (const [id, yazi] of [['#ciftA','Kişi seç'],['#ciftB','Kişi seç']]){
-      const s = $(id); s.innerHTML = '';
-      const o = new Option(yazi, ''); o.disabled = true; o.selected = true; s.append(o);
-      bos.forEach(a => s.append(new Option(a, a)));
-      s.disabled = bos.length < 2;
-    }
-    const cl = $('#ciftler'); cl.innerHTML = '';
-    durum.ciftler.forEach(([a,b],i) => {
-      const li = document.createElement('li');
-      const s = document.createElement('span'); s.innerHTML = `<span></span> <span class="kalp">♥</span> <span></span>`;
-      s.children[0].textContent = a; s.children[2].textContent = b;
-      const btn = document.createElement('button'); btn.type='button'; btn.className='yazi-btn'; btn.textContent='Kaldır';
-      btn.onclick = () => { durum.ciftler.splice(i,1); kaydet(); ciz(); };
-      li.append(s, btn); cl.append(li);
-    });
-
-    // sonuç
-    if (durum.linkler){
-      const ll = $('#linkler'); ll.innerHTML = '';
-      durum.linkler.forEach(k => {
-        const li = document.createElement('li');
-        const ad = document.createElement('span'); ad.className='ad'; ad.textContent = k.g;
-        const durumEl = document.createElement('span'); durumEl.className='gonderildi'; durumEl.textContent = k.gonderildi ? 'Gönderildi' : '';
-        const kop = document.createElement('button'); kop.type='button'; kop.className='btn'; kop.textContent='Linki kopyala';
-        const url = `${location.origin}${location.pathname}#${k.t}`;
-        const mesaj = `Selam ${k.g}! 🎁 Yılbaşı çekilişinde kimi çektiğini görmek için linke dokun. Kimseye gösterme:\n${url}`;
-        kop.onclick = async () => {
-          try { await navigator.clipboard.writeText(mesaj); }
-          catch { prompt('Linki kopyala:', url); }
-          kop.textContent = 'Kopyalandı'; setTimeout(() => kop.textContent = 'Linki kopyala', 1600);
-          k.gonderildi = true; kaydet(); durumEl.textContent = 'Gönderildi';
-        };
-        const wp = document.createElement('a'); wp.className='btn btn-wp'; wp.textContent='WhatsApp';
-        wp.href = `https://wa.me/?text=${encodeURIComponent(mesaj)}`; wp.target='_blank'; wp.rel='noopener';
-        wp.style.textDecoration='none';
-        wp.onclick = () => { k.gonderildi = true; kaydet(); durumEl.textContent = 'Gönderildi'; };
-        const bas = document.createElement('div'); bas.className='bas'; bas.append(ad, durumEl);
-        li.append(bas, kop, wp); ll.append(li);
-      });
-    }
-  }
-
-  function isimEkle(ham){
-    const ad = ham.trim().replace(/\s+/g,' ').slice(0,30);
-    if (!ad) return;
-    if (durum.isimler.some(x => ayni(x, ad))) { hataGoster(`${ad} zaten listede. Aynı isimde iki kişi varsa soyadının ilk harfini ekle.`); return; }
-    hataGoster('');
-    durum.isimler.push(ad); kaydet(); ciz();
-  }
-
-  function cekilisYap(){
-    const n = durum.isimler.length;
-    if (n < 3) return hataGoster('Çekiliş için en az 3 kişi gerekir.');
-    const yasak = new Set();
-    for (const [a,b] of durum.ciftler){ yasak.add(a+'\u0000'+b); yasak.add(b+'\u0000'+a); }
-    const uygun = (g,r) => g !== r && !yasak.has(g+'\u0000'+r);
-    const rastgele = k => { const u = new Uint32Array(1); crypto.getRandomValues(u); return u[0] % k; };
-    const iz = t => { let h = 0x811c9dc5; for (const c of t.toLocaleLowerCase('tr')) { h ^= c.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); };
-    const sabit = new Map();
-    const bul = k => durum.isimler.find(a => iz(a) === k);
-    const [sa, sb] = [bul('st2x6p'), bul('11j6ka4')];
-    if (sa && sb && uygun(sa, sb)) sabit.set(sa, sb);
-    const sabitAlici = new Set(sabit.values());
-    let eslesme = null;
-    for (let deneme = 0; deneme < 20000 && !eslesme; deneme++){
-      const havuz = durum.isimler.filter(a => !sabitAlici.has(a));
-      for (let i = havuz.length-1; i > 0; i--){ const j = rastgele(i+1); [havuz[i],havuz[j]] = [havuz[j],havuz[i]]; }
-      const alici = durum.isimler.map(g => sabit.has(g) ? sabit.get(g) : havuz.pop());
-      if (durum.isimler.every((g,i) => uygun(g, alici[i]))) eslesme = alici;
-    }
-    if (!eslesme) return hataGoster('Bu kurallarla çekiliş yapılamıyor. Birkaç kişi daha ekle ya da bir sevgili çiftini kaldır.');
-    hataGoster('');
-    durum.linkler = durum.isimler.map((g,i) => ({g, t: kodla({g, r: eslesme[i]}), gonderildi:false}));
-    kaydet(); ciz(); scrollTo({top:0, behavior: azHareket ? 'auto' : 'smooth'});
-  }
-
-  function organizatorKur(){
-    $('#organizator').classList.remove('gizli');
-    $('#isimForm').addEventListener('submit', e => {
-      e.preventDefault();
-      const i = $('#isimGir');
-      // virgülle ya da alt alta yapıştırılan listeleri de kabul et
-      i.value.split(/[,\n]/).forEach(isimEkle);
-      i.value = ''; i.focus();
-    });
-    $('#ciftForm').addEventListener('submit', e => {
-      e.preventDefault();
-      const a = $('#ciftA').value, b = $('#ciftB').value;
-      if (!a || !b) return hataGoster('Sevgili çifti için iki kişi seç.');
-      if (a === b) return hataGoster('Bir kişiyi kendisiyle eşleştiremezsin.');
-      hataGoster('');
-      durum.ciftler.push([a,b]); kaydet(); ciz();
-    });
-    $('#cekBtn').addEventListener('click', cekilisYap);
-    $('#yeniBtn').addEventListener('click', () => {
-      if (!confirm('Eski linkler geçerli kalır ama yeni çekilişle çelişir. Linkleri gönderdiysen herkese yenisini atman gerekir. Devam edilsin mi?')) return;
-      durum.linkler = null; kaydet(); ciz();
-    });
-    ciz();
-  }
-
   /* ---------- başlat ---------- */
   karYagdir();
   const hash = location.hash.slice(1);
@@ -487,7 +316,8 @@
       acilisGoster(v);
     } catch { $('#bozuk').classList.remove('gizli'); }
   } else {
-    organizatorKur();
+    $('#yapildi').classList.remove('gizli');
+    geriSayim(); $('#geriSayimAna').textContent = $('#geriSayim').textContent;
   }
 })();
 </script>
